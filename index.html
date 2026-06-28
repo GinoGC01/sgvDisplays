@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SVG Frame Cutout</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { width: 100vw; height: 100vh; overflow: hidden; background: #e8e4df; }
+    #content { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: sans-serif; font-size: 1.5rem; background-color: #141414; z-index: 0; }
+    #frameSvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+<div id="content"></div>
+
+<svg id="frameSvg" xmlns="http://www.w3.org/2000/svg">
+  <path id="framePath" fill-rule="evenodd"/>
+</svg>
+
+<script>
+  const CONFIG = {
+    frameColor  : '#e8e4df',
+    shapeRadius : 20,
+    tabWidth    : 200,
+    tabDepth    : 65,
+    flare       : 26,
+    topCurve    : 56,
+    bottomCurve : 66,
+    paddingTop  : 10,
+    paddingLeft : 10,
+    paddingRight: 10,
+  };
+
+  const svg  = document.getElementById('frameSvg');
+  const path = document.getElementById('framePath');
+
+  function buildPath(W, H) {
+    const { shapeRadius: r, tabWidth: tabW, tabDepth: tabH, flare, topCurve, bottomCurve, paddingTop: pt, paddingLeft: pl, paddingRight: pr } = CONFIG;
+
+    const x0    = pl;
+    const y0    = pt;
+    const iW    = W - pl - pr;
+    const bodyH = H - pt - tabH;
+    const cx    = W / 2;
+    const tLeft  = cx - tabW / 2;
+    const tRight = cx + tabW / 2;
+
+    const outer = `M 0 0 H ${W} V ${H} H 0 Z`;
+
+    const inner = [
+      `M ${x0 + r} ${y0}`,
+      `H ${x0 + iW - r}`,
+      `A ${r} ${r} 0 0 1 ${x0 + iW} ${y0 + r}`,
+      `V ${bodyH - r}`,
+      `A ${r} ${r} 0 0 1 ${x0 + iW - r} ${bodyH}`,
+      `H ${tRight + flare}`,
+      `C ${tRight + flare - topCurve} ${bodyH}, ${cx + bottomCurve} ${bodyH + tabH}, ${cx} ${bodyH + tabH}`,
+      `C ${cx - bottomCurve} ${bodyH + tabH}, ${tLeft - flare + topCurve} ${bodyH}, ${tLeft - flare} ${bodyH}`,
+      `H ${x0 + r}`,
+      `A ${r} ${r} 0 0 1 ${x0} ${bodyH - r}`,
+      `V ${y0 + r}`,
+      `A ${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`
+    ].join(' ');
+
+    return `${outer} ${inner}`;
+  }
+
+  function redraw() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    path.setAttribute('fill', CONFIG.frameColor);
+    path.setAttribute('d', buildPath(W, H));
+  }
+
+  new ResizeObserver(redraw).observe(document.body);
+  redraw();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<svg viewBox="0 0 1000 530" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 20 0 
+           H 980 
+           A 20 20 0 0 1 1000 20 
+           V 430 
+           A 20 20 0 0 1 980 450 
+           H 560 
+           C 540 450, 550 500, 500 500 
+           C 450 500, 460 450, 440 450 
+           H 20 
+           A 20 20 0 0 1 0 430 
+           V 20 
+           A 20 20 0 0 1 20 0 Z" 
+        fill="#ffffff" 
+        stroke="#cccccc" 
+        stroke-width="2"/>
+</svg>

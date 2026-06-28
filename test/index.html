@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SVG Frame Cutout - Smooth Tab</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #e8e4df;
+    }
+
+    #content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: sans-serif;
+      font-size: 1.5rem;
+      color: #555;
+      z-index: 0;
+    }
+
+    #frameSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Interfaz de Control */
+    #ui {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 320px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 15px;
+      z-index: 10;
+      font-family: monospace;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .control-group {
+      margin-bottom: 12px;
+    }
+
+    .control-group label {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #111;
+    }
+
+    .control-group input[type="range"] {
+      width: 100%;
+    }
+
+    .val-display {
+      float: right;
+      color: #0066cc;
+      font-weight: normal;
+    }
+
+    #copySvgBtn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      background: #111;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    #copySvgBtn:hover {
+      background: #333;
+    }
+  </style>
+</head>
+<body>
+
+<div id="content">
+  contenido detrás del marco
+</div>
+
+<svg id="frameSvg" xmlns="http://www.w3.org/2000/svg">
+  <path id="framePath" fill-rule="evenodd"/>
+</svg>
+
+<div id="ui">
+
+  <div class="control-group">
+    <label>Frame Color <span id="frameColorVal" class="val-display">#111111</span></label>
+    <input type="color" id="frameColor" value="#111111">
+  </div>
+
+  <div class="control-group">
+    <label>Tab Width (Ancho Base) <span id="tabWidthVal" class="val-display">120</span></label>
+    <input type="range" id="tabWidth" min="20" max="300" value="120">
+  </div>
+
+  <div class="control-group">
+    <label>Tab Depth (Profundidad) <span id="tabDepthVal" class="val-display">60</span></label>
+    <input type="range" id="tabDepth" min="10" max="150" value="60">
+  </div>
+
+  <div class="control-group">
+    <label>Flare (Apertura Exterior) <span id="flareVal" class="val-display">30</span></label>
+    <input type="range" id="flare" min="0" max="150" value="30">
+  </div>
+
+  <div class="control-group">
+    <label>Top Curve (Tensión Sup.) <span id="topCurveVal" class="val-display">60</span></label>
+    <input type="range" id="topCurve" min="0" max="150" value="60">
+  </div>
+
+  <div class="control-group">
+    <label>Bottom Curve (Tensión Inf.) <span id="bottomCurveVal" class="val-display">55</span></label>
+    <input type="range" id="bottomCurve" min="0" max="150" value="55">
+  </div>
+
+  <div class="control-group" style="margin-top:18px;">
+    <button id="copySvgBtn">Copiar SVG</button>
+  </div>
+
+</div>
+
+<script>
+  // Configuración base enlazada a la UI
+  const CONFIG = {
+    frameColor : '#111111',
+    framePad   : 20,
+    shapeRadius: 20,
+    tabWidth   : 120,
+    tabDepth   : 60,
+    flare      : 30,
+    topCurve   : 60,
+    bottomCurve: 55,
+  };
+
+  const svg  = document.getElementById('frameSvg');
+  const path = document.getElementById('framePath');
+
+  function buildPath(W, H) {
+    const {
+      framePad: pad,
+      shapeRadius: r,
+      tabWidth: tabW,
+      tabDepth: tabH,
+      flare,
+      topCurve,
+      bottomCurve
+    } = CONFIG;
+
+    const x0 = pad;
+    const y0 = pad;
+    const iW = W - pad * 2;
+    const bodyH = H - pad - tabH;
+
+    const cx = W / 2;
+    const tLeft = cx - tabW / 2;
+    const tRight = cx + tabW / 2;
+
+    const outer = `M 0 0 H ${W} V ${H} H 0 Z`;
+
+    const inner = [
+      `M ${x0 + r} ${y0}`,
+      `H ${x0 + iW - r}`,
+      `A ${r} ${r} 0 0 1 ${x0 + iW} ${y0 + r}`,
+      `V ${bodyH - r}`,
+      `A ${r} ${r} 0 0 1 ${x0 + iW - r} ${bodyH}`,
+
+      `H ${tRight + flare}`,
+
+      `C ${tRight + flare - topCurve} ${bodyH},
+         ${cx + bottomCurve} ${bodyH + tabH},
+         ${cx} ${bodyH + tabH}`,
+
+      `C ${cx - bottomCurve} ${bodyH + tabH},
+         ${tLeft - flare + topCurve} ${bodyH},
+         ${tLeft - flare} ${bodyH}`,
+
+      `H ${x0 + r}`,
+
+      `A ${r} ${r} 0 0 1 ${x0} ${bodyH - r}`,
+      `V ${y0 + r}`,
+      `A ${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`
+    ].join(' ');
+
+    return `${outer} ${inner}`;
+  }
+
+  function redraw() {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    path.setAttribute('fill', CONFIG.frameColor);
+    path.setAttribute('d', buildPath(W, H));
+  }
+
+  const inputs = [
+    'tabWidth',
+    'tabDepth',
+    'flare',
+    'topCurve',
+    'bottomCurve'
+  ];
+
+  inputs.forEach(id => {
+    const input = document.getElementById(id);
+
+    input.addEventListener('input', e => {
+      const val = parseFloat(e.target.value);
+      CONFIG[id] = val;
+      document.getElementById(id + 'Val').textContent = val;
+      redraw();
+    });
+  });
+
+  const colorInput = document.getElementById('frameColor');
+
+  colorInput.addEventListener('input', e => {
+    CONFIG.frameColor = e.target.value;
+    document.getElementById('frameColorVal').textContent = e.target.value;
+    redraw();
+  });
+
+  new ResizeObserver(redraw).observe(document.body);
+
+  redraw();
+
+  // ===========================
+  // COPIAR SVG AL PORTAPAPELES
+  // ===========================
+
+  const copyBtn = document.getElementById('copySvgBtn');
+
+  copyBtn.addEventListener('click', async () => {
+
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+
+    const svgCode =
+`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+  <path fill="${CONFIG.frameColor}" fill-rule="evenodd" d="${buildPath(W, H)}"/>
+</svg>`;
+
+    try {
+      await navigator.clipboard.writeText(svgCode);
+
+      const oldText = copyBtn.textContent;
+      copyBtn.textContent = "✓ SVG copiado";
+
+      setTimeout(() => {
+        copyBtn.textContent = oldText;
+      }, 1500);
+
+    } catch (err) {
+      alert("No se pudo copiar el SVG.");
+      console.error(err);
+    }
+
+  });
+
+</script>
+
+</body>
+</html>
